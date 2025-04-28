@@ -1,24 +1,42 @@
-import React from 'react';
-import logo from './logo.svg';
+import React, { useState, useEffect } from 'react';
+import { FileUpload } from './components/FileUpload';
+import { MainNavigation } from './components/MainNavigation';
+import { dbService } from './services/db';
+import { SystemData } from './types/data';
 import './App.css';
 
 function App() {
+  const [systemData, setSystemData] = useState<SystemData | null>(null);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const data = await dbService.getSystemData();
+      if (data) {
+        setSystemData(data);
+      }
+    };
+    loadData();
+  }, []);
+
+  const handleDataLoaded = async () => {
+    const data = await dbService.getSystemData();
+    if (data) {
+      setSystemData(data);
+    }
+  };
+
   return (
     <div className="App">
       <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
+        <h1>Rabbit Data - Sistema de Monitoreo</h1>
       </header>
+      <main>
+        {!systemData ? (
+          <FileUpload onDataLoaded={handleDataLoaded} />
+        ) : (
+          <MainNavigation data={systemData} />
+        )}
+      </main>
     </div>
   );
 }

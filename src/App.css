@@ -1,5 +1,8 @@
 .App {
   text-align: center;
+  min-height: 100vh;
+  background-color: #282c34;
+  color: white;
 }
 
 .App-logo {
@@ -14,13 +17,8 @@
 }
 
 .App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
+  background-color: #1a1d24;
+  padding: 20px;
   color: white;
 }
 
@@ -35,4 +33,253 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+main {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.file-upload {
+  background-color: #1a1d24;
+  padding: 20px;
+  border-radius: 8px;
+  margin: 20px auto;
+  max-width: 500px;
+}
+
+.file-input {
+  margin: 20px 0;
+  padding: 10px;
+  background-color: #3a3f4b;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+}
+
+.data-display {
+  background-color: #1a1d24;
+  padding: 20px;
+  border-radius: 8px;
+  margin: 20px auto;
+  text-align: left;
+}
+
+pre {
+  background-color: #2a2d34;
+  padding: 15px;
+  border-radius: 4px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.data-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-tabs {
+  background-color: #1a1d24;
+  padding: 10px;
+  border-radius: 8px 8px 0 0;
+}
+
+.island-tabs {
+  background-color: #1a1d24;
+  padding: 10px;
+  border-radius: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.tab {
+  padding: 10px 20px;
+  background-color: #2a2d34;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.tab:hover {
+  background-color: #3a3f4b;
+}
+
+.tab.active {
+  background-color: #61dafb;
+  color: #1a1d24;
+}
+
+.island-table {
+  background-color: #1a1d24;
+  padding: 20px;
+  border-radius: 0 8px 8px 8px;
+}
+
+.table-container {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #2a2d34;
+  border-radius: 4px;
+}
+
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #3a3f4b;
+}
+
+th {
+  background-color: #1a1d24;
+  font-weight: bold;
+  position: sticky;
+  top: 0;
+}
+
+tr:hover {
+  background-color: #3a3f4b;
+}
+
+h3 {
+  margin: 0 0 10px 0;
+  color: #61dafb;
+}
+
+.main-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.main-tabs {
+  background-color: #1a1d24;
+  padding: 10px;
+  border-radius: 8px 8px 0 0;
+}
+
+.content {
+  background-color: #1a1d24;
+  padding: 20px;
+  border-radius: 0 8px 8px 8px;
+}
+
+.targets-config {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.space-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.space-tab {
+  padding: 10px 20px;
+  background-color: #2a2d34;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.space-tab:hover {
+  background-color: #3a3f4b;
+}
+
+.space-tab.active {
+  background-color: #61dafb;
+  color: #1a1d24;
+}
+
+.config-section {
+  background-color: #2a2d34;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.config-section.hidden {
+  display: none;
+}
+
+.period-section {
+  margin: 20px 0;
+  padding: 15px;
+  background-color: #1a1d24;
+  border-radius: 4px;
+}
+
+.range-input {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.range-values {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range-values input {
+  width: 80px;
+  padding: 5px;
+  background-color: #3a3f4b;
+  border: none;
+  border-radius: 4px;
+  color: white;
+}
+
+.config-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.save-button, .reset-button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.save-button {
+  background-color: #61dafb;
+  color: #1a1d24;
+}
+
+.reset-button {
+  background-color: #3a3f4b;
+  color: white;
+}
+
+.save-button:hover {
+  background-color: #4fa8c7;
+}
+
+.reset-button:hover {
+  background-color: #4a4f5b;
+}
+
+h4 {
+  margin: 0 0 15px 0;
+  color: #61dafb;
 }
