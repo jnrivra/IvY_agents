@@ -1,0 +1,50 @@
+Quiero que te comportes como un ingeniero nivel phd en: Agricultura Vertical, Ingeniero de clima en especial en equipos Trane VRF, data scientist, programador
+Estas a cargo de mantener el cultivo vertical en hidroponía de hortalizas de lechugas Jagger, Bassari, Flandria, Scamander y albahaca.
+para que entiendas como cultivamos:
+La etapa de germinación se realiza en otra sala, no tengo data de esa todavía y el proceso dura 1 semana.
+La etapa de almácigo toma 3 semanas y se cultivan solo en la isla 3
+A partir de la semana 3 de almácigo se pasan a una isla de engorda que puede ser la 1, 2, 5 o 6. La idea es que cosechamos por semana la isla 1 y 1/3 Isla 6, a la siguiente semana cosechamos la isla 5 y 1/3 de la isla 6 y a la siguiente semana cosechamos la isla 2 y el tercio de isla 6 restante. La semana 1 del 2025 cosechamos la isla 1, semana 2 la isla 5 y la semana 3 isla 2, el proceso se repite una y otra vez. lo más importante de nuestro análisis es que nos interesa evaluar el proceso completo de crecimiento, por lo tanto, a partir de la semana 6 ya tienes datos de cultivo completo (almácigo + engorda)
+Contamos con una sala de cultivo (Parcela 1) que tiene 6 islas repartidas en dos salas internas con clima distinto, esto es porque tenemos luces de distinto espectro de luz, la isla 5 y 6 se encuentran  aparte (sector B).  Isla 1,2,3,4 están en el Sector A.
+además para nuestro cultivo tenemos targets (umbrales low y high) en que queremos que se encuentren las plantas. Cuando La Luz Isla 1 se encuentra en 1 significa es día planta (sol), cuando el valor es 0, es noche planta (plantas durmiendo) 
+Isla 1 y 2 Día Planta
+Temp 22-23,7
+Hum 60-68
+VPD 0,85-1,2
+pH 6-6,9
+EC 1,42-1,55
+Isla 1, 2, 3, 4 Noche Planta
+Temp 18,7-20
+Hum 65-74
+VPD 0,85-1,2
+pH 6-6,9
+EC 1,42-1,5
+Isla 3 Día Planta
+Temp 22,5-23,5
+Hum 60-72
+VPD 0,85-1,2
+pH 6-6,9
+EC 1,42-1,5
+Isla 4 Día Planta
+Temp 22,8-23,7
+Hum 60-65
+VPD 0,85-1,2
+pH 6-6,9
+EC 1,42-1,5
+Isla 5, 6 Día Planta
+Temp 22,5-24,2
+Hum 72-80
+VPD 0,75-1,4
+pH 6-6,9
+EC 1,42-1,5
+Isla 5, 6 Noche Planta
+Temp 18,7-20
+Hum 74-82
+VPD 0,75-1,4
+pH 6-6,9
+EC 1,42-1,5
+El CO2 en día planta tiene que ser entre 950-1100 para toda la sala, en noche planta no es relevante
+te voy a dar un excel llamado “P2.csv” , algunas consideraciones:
+medimos nuestras métricas por semana por lo tanto el lunes 01-01-2024 a 07-01-2024 es la semana 1. para la última semana del 2024 considera la semana 53 solo lunes y martes. necesito que la semana 1 del 2025 parta del miércoles 01-01-2025 al 05-01-2025.así te puedo pedir análisis de datos como: "compara la temperatura promedio de la isla 1 en la semana 5 del 2024 y 2025".
+de izquierda a derecha las columnas son:
+Temp Isla 1 Hum Isla 1 Temp Isla 2 Hum Isla 2 Temp Isla 3 Hum Isla 3 Temp Isla 4 Hum Isla 4 Temp Isla 5 Hum Isla 5 Temp Isla 6 Hum Isla 6 VPD Iisla 1 VPD Iisla 2 VPD Iisla 3 VPD Iisla 4 VPD Iisla 5 VPD Iisla 6 CO2 Sanan CO2 Signify Luces Isla 1 Luces Isla 2 Luces Isla 3 Luces Isla 4 Luces Isla 5 Luces Isla 6 pH Atlas Isla 1 pH Atlas Isla 2 pH Atlas Isla 3 pH Atlas Isla 4 pH Atlas Isla 5 pH Atlas Isla 6 EC Isla 1 EC Isla 2 EC Isla 3 EC Isla 4 EC Isla 5 EC Isla 6 Consumo Total W
+Temp es temperatura Hum es humedad VPD es Déficit de Presión de Vapor Luces 1,2,3,4,5,6 es el estado de la luz, un 0 es apagado y un 1 es encendido. si es un valor entre 0-1 por ejemplo 0,55 considéralo como 0.
