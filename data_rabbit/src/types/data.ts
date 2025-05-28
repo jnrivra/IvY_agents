@@ -51,7 +51,10 @@ export interface IslandTargets {
     day: TargetRange;
     night: TargetRange;
   };
-  vpd: TargetRange;
+  vpd: TargetRange | {
+    day: TargetRange;
+    night: TargetRange;
+  };
   pH: TargetRange;
   ec: TargetRange;
   co2?: TargetRange;

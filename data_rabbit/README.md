@@ -1,25 +1,25 @@
-# 🐰 DataRabbit - Sistema Avanzado de Análisis Histórico de Cultivo Vertical
+# 🐰 DataRabbit - Sistema de Análisis Parcela 2
 
 <div align="center">
 
-![DataRabbit Logo](https://img.shields.io/badge/DataRabbit-🌱%20Cultivo%20Vertical-green?style=for-the-badge)
+![DataRabbit Logo](https://img.shields.io/badge/DataRabbit-🥬%20Parcela%202-green?style=for-the-badge)
 [![React](https://img.shields.io/badge/React-18.x-61DAFB?style=flat&logo=react)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-06B6D4?style=flat&logo=tailwindcss)](https://tailwindcss.com/)
 
 </div>
 
-Una aplicación React moderna y profesional para el **análisis retrospectivo inteligente** de datos de sensores en sistemas de cultivo vertical hidropónico. Diseñada específicamente para el análisis histórico detallado de **6 islas de cultivo** con métricas avanzadas de rendimiento, comparaciones temporales y alertas automáticas.
+Una aplicación React moderna y profesional para el **análisis retrospectivo inteligente** de datos de sensores en **Parcela 2** del sistema de cultivo vertical hidropónico. Diseñada específicamente para el análisis histórico detallado de **6 islas de engorda** (3 de lechuga + 3 de albahaca) con métricas avanzadas de rendimiento, comparaciones temporales y alertas automáticas por cultivo.
 
 ## 🎯 **¿Qué hace DataRabbit?**
 
 DataRabbit transforma datos crudos de sensores de cultivo vertical en **insights accionables** mediante:
 
-- 📈 **Análisis histórico semanal** con métricas de performance
-- 🔍 **Comparaciones temporales** para identificar tendencias
-- ⚠️ **Sistema de alertas** basado en targets específicos por isla
-- 📊 **Visualizaciones interactivas** para toma de decisiones
-- 🏝️ **Gestión inteligente** de 6 islas organizadas en 2 sectores
+- 📈 **Análisis histórico semanal** con métricas de performance por cultivo
+- 🔍 **Comparaciones temporales** para identificar tendencias entre lechuga y albahaca
+- ⚠️ **Sistema de alertas** basado en targets específicos por cultivo
+- 📊 **Visualizaciones interactivas** para toma de decisiones de producción
+- 🥬 **Gestión dual** de cultivos: 3 islas lechuga + 3 islas albahaca
 
 ## 🏗️ **Arquitectura del Sistema**
 
@@ -60,32 +60,36 @@ graph TB
 └── 💡 Estado de luces (día/noche)
 ```
 
-### 🏝️ **Gestión Inteligente de Islas**
+### 🏝️ **Gestión por Cultivo - Parcela 2**
 
 ```mermaid
 graph LR
-    subgraph "🅰️ SECTOR A"
-        I1[🌱 Isla 1<br/>Engorda]
-        I2[🌱 Isla 2<br/>Engorda]
-        I3[🌱 Isla 3<br/>Almácigo]
-        I4[🌱 Isla 4<br/>Engorda]
+    subgraph "🥬 LECHUGA"
+        I1[🌱 Isla 1<br/>Engorda Lechuga]
+        I2[🌱 Isla 2<br/>Engorda Lechuga]
+        I3[🌱 Isla 3<br/>Engorda Lechuga]
     end
     
-    subgraph "🅱️ SECTOR B"
-        I5[🌱 Isla 5<br/>Producción]
-        I6[🌱 Isla 6<br/>Producción]
+    subgraph "🌿 ALBAHACA"
+        I4[🌱 Isla 4<br/>Engorda Albahaca]
+        I5[🌱 Isla 5<br/>Engorda Albahaca]
+        I6[🌱 Isla 6<br/>Engorda Albahaca]
     end
     
-    I1 -->|Cosecha| I5
-    I5 -->|Rotación| I2
-    I2 -->|Ciclo| I1
+    I1 -->|Rotación| I2
+    I2 -->|Rotación| I3
+    I3 -->|Ciclo| I1
+    
+    I4 -->|Rotación| I5
+    I5 -->|Rotación| I6
+    I6 -->|Ciclo| I4
 ```
 
 **Características del Sistema:**
-- **6 Islas especializadas** con targets específicos por etapa
-- **Rotación automatizada**: Isla 1 → Isla 5 → Isla 2
-- **Sectores diferenciados** con parámetros optimizados
-- **Targets dinámicos** según fase de crecimiento
+- **6 Islas de engorda** especializadas por cultivo
+- **Targets específicos** por tipo de cultivo (lechuga vs albahaca)
+- **Rotación independiente** por grupo de cultivo
+- **Parámetros optimizados** según requerimientos de cada planta
 
 ## 🛠️ **Stack Tecnológico**
 
@@ -233,59 +237,63 @@ graph TD
 - **Scoring de Performance**: Calificación automática de rendimiento
 
 
-## 🎯 **Configuración de Targets por Isla**
+## 🎯 **Configuración de Targets - Parcela 2**
 
-### **🏝️ Matriz de Targets Optimizados**
+### **🏝️ Matriz de Targets por Cultivo**
 
 ```mermaid
 graph TB
-    subgraph "🌅 PARÁMETROS DIURNOS"
-        A1[🌡️ 22-23.7°C<br/>💧 60-68%<br/>📈 0.85-1.2<br/>🌬️ 950-1100]
-        A2[🌡️ 22-23.7°C<br/>💧 60-68%<br/>📈 0.85-1.2<br/>🌬️ 950-1100]
-        A3[🌡️ 22.5-23.5°C<br/>💧 60-72%<br/>📈 0.85-1.2<br/>❌ N/A]
-        A4[🌡️ 22.8-23.7°C<br/>💧 60-65%<br/>📈 0.85-1.2<br/>❌ N/A]
-        A5[🌡️ 22.5-24.2°C<br/>💧 72-80%<br/>📈 0.75-1.4<br/>❌ N/A]
-        A6[🌡️ 22.5-24.2°C<br/>💧 72-80%<br/>📈 0.75-1.4<br/>❌ N/A]
+    subgraph "🥬 LECHUGA - PARÁMETROS DIURNOS"
+        A1[🌡️ 22.0-23.7°C<br/>💧 60-68%<br/>📈 0.85-1.2 kPa]
+        A2[🌡️ 22.0-23.7°C<br/>💧 60-68%<br/>📈 0.85-1.2 kPa]
+        A3[🌡️ 22.0-23.7°C<br/>💧 60-68%<br/>📈 0.85-1.2 kPa]
     end
     
-    subgraph "🌙 PARÁMETROS NOCTURNOS"
-        B1[🌡️ 18.7-20°C<br/>💧 65-74%<br/>📈 0.85-1.2]
-        B2[🌡️ 18.7-20°C<br/>💧 65-74%<br/>📈 0.85-1.2]
-        B3[🌡️ 18.7-20°C<br/>💧 65-74%<br/>📈 0.85-1.2]
-        B4[🌡️ 18.7-20°C<br/>💧 65-74%<br/>📈 0.85-1.2]
-        B5[🌡️ 18.7-20°C<br/>💧 74-82%<br/>📈 0.75-1.4]
-        B6[🌡️ 18.7-20°C<br/>💧 74-82%<br/>📈 0.75-1.4]
+    subgraph "🌿 ALBAHACA - PARÁMETROS DIURNOS"
+        A4[🌡️ 26.0-28.0°C<br/>💧 60-80%<br/>📈 0.7-1.2 kPa]
+        A5[🌡️ 26.0-28.0°C<br/>💧 60-80%<br/>📈 0.7-1.2 kPa]
+        A6[🌡️ 26.0-28.0°C<br/>💧 60-80%<br/>📈 0.7-1.2 kPa]
     end
     
-    I1[🌱 ISLA 1<br/>Engorda] --> A1
+    subgraph "🥬 LECHUGA - PARÁMETROS NOCTURNOS"
+        B1[🌡️ 18.7-20.0°C<br/>💧 65-74%<br/>📈 0.85-1.2 kPa]
+        B2[🌡️ 18.7-20.0°C<br/>💧 65-74%<br/>📈 0.85-1.2 kPa]
+        B3[🌡️ 18.7-20.0°C<br/>💧 65-74%<br/>📈 0.85-1.2 kPa]
+    end
+    
+    subgraph "🌿 ALBAHACA - PARÁMETROS NOCTURNOS"
+        B4[🌡️ 20.5-22.5°C<br/>💧 70-80%<br/>📈 0.65-1.0 kPa]
+        B5[🌡️ 20.5-22.5°C<br/>💧 70-80%<br/>📈 0.65-1.0 kPa]
+        B6[🌡️ 20.5-22.5°C<br/>💧 70-80%<br/>📈 0.65-1.0 kPa]
+    end
+    
+    I1[🥬 ISLA 1<br/>Lechuga] --> A1
     I1 --> B1
-    I2[🌱 ISLA 2<br/>Engorda] --> A2
+    I2[🥬 ISLA 2<br/>Lechuga] --> A2
     I2 --> B2
-    I3[🌱 ISLA 3<br/>Almácigo] --> A3
+    I3[🥬 ISLA 3<br/>Lechuga] --> A3
     I3 --> B3
-    I4[🌱 ISLA 4<br/>Engorda] --> A4
+    I4[🌿 ISLA 4<br/>Albahaca] --> A4
     I4 --> B4
-    I5[🌱 ISLA 5<br/>Producción] --> A5
+    I5[🌿 ISLA 5<br/>Albahaca] --> A5
     I5 --> B5
-    I6[🌱 ISLA 6<br/>Producción] --> A6
+    I6[🌿 ISLA 6<br/>Albahaca] --> A6
     I6 --> B6
     
     style I1 fill:#4CAF50
     style I2 fill:#4CAF50
-    style I3 fill:#2196F3
-    style I4 fill:#4CAF50
-    style I5 fill:#FF9800
-    style I6 fill:#FF9800
+    style I3 fill:#4CAF50
+    style I4 fill:#8BC34A
+    style I5 fill:#8BC34A
+    style I6 fill:#8BC34A
 ```
 
-### **📊 Targets Detallados por Fase**
+### **📊 Targets Detallados por Cultivo**
 
-| **Isla** | **Fase** | **🌅 Día** | **🌙 Noche** | **🌬️ CO2** | **💡 Fotoperíodo** |
-|:--------:|:--------:|:-----------:|:------------:|:-----------:|:------------------:|
-| **1 & 2** | 🌱 Engorda | 22-23.7°C, 60-68% | 18.7-20°C, 65-74% | 950-1100 ppm | 18h luz / 6h oscuro |
-| **3** | 🌾 Almácigo | 22.5-23.5°C, 60-72% | 18.7-20°C, 65-74% | ❌ N/A | 16h luz / 8h oscuro |
-| **4** | 🌱 Engorda | 22.8-23.7°C, 60-65% | 18.7-20°C, 65-74% | ❌ N/A | 18h luz / 6h oscuro |
-| **5 & 6** | 🍃 Producción | 22.5-24.2°C, 72-80% | 18.7-20°C, 74-82% | ❌ N/A | 12h luz / 12h oscuro |
+| **Cultivo** | **Islas** | **🌅 Día (Luces=1)** | **🌙 Noche (Luces=0)** | **VPD Específico** |
+|:-----------:|:---------:|:---------------------:|:----------------------:|:------------------:|
+| **🥬 Lechuga** | **1, 2, 3** | 22.0-23.7°C, 60-68% | 18.7-20.0°C, 65-74% | 0.85-1.2 kPa |
+| **🌿 Albahaca** | **4, 5, 6** | 26.0-28.0°C, 60-80% | 20.5-22.5°C, 70-80% | Día: 0.7-1.2 / Noche: 0.65-1.0 kPa |
 
 ### **🎯 Sistema de Alertas por Criticidad**
 
