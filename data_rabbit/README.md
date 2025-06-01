@@ -1,25 +1,42 @@
-# 🐰 DataRabbit - Sistema de Análisis Parcela 2
+# 🐰 DataRabbit - Sistema Avanzado de Análisis Agropónico
 
 <div align="center">
 
-![DataRabbit Logo](https://img.shields.io/badge/DataRabbit-🥬%20Parcela%202-green?style=for-the-badge)
-[![React](https://img.shields.io/badge/React-18.x-61DAFB?style=flat&logo=react)](https://reactjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-06B6D4?style=flat&logo=tailwindcss)](https://tailwindcss.com/)
+![DataRabbit Logo](https://img.shields.io/badge/DataRabbit-🥬%20Análisis%20Avanzado-green?style=for-the-badge)
+[![React](https://img.shields.io/badge/React-18.2.0-61DAFB?style=flat&logo=react)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-4.8.3-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.3.3-06B6D4?style=flat&logo=tailwindcss)](https://tailwindcss.com/)
+[![Recharts](https://img.shields.io/badge/Recharts-2.8.0-FF6B6B?style=flat&logo=chart.js)](https://recharts.org/)
 
 </div>
 
-Una aplicación React moderna y profesional para el **análisis retrospectivo inteligente** de datos de sensores en **Parcela 2** del sistema de cultivo vertical hidropónico. Diseñada específicamente para el análisis histórico detallado de **6 islas de engorda** (3 de lechuga + 3 de albahaca) con métricas avanzadas de rendimiento, comparaciones temporales y alertas automáticas por cultivo.
+**DataRabbit** es una plataforma de análisis de datos agrícolas de próxima generación, diseñada específicamente para sistemas de **cultivo vertical hidropónico/aeropónico profesional**. Combina análisis estadístico universitario, visualizaciones interactivas avanzadas y capacidades predictivas de machine learning para optimizar la producción agrícola en **Parcela 2** con **6 islas de engorda especializadas** (3 lechuga + 3 albahaca).
 
 ## 🎯 **¿Qué hace DataRabbit?**
 
-DataRabbit transforma datos crudos de sensores de cultivo vertical en **insights accionables** mediante:
+DataRabbit es una **suite completa de análisis agrícola** que transforma datos crudos de sensores en **insights científicos accionables** mediante:
 
-- 📈 **Análisis histórico semanal** con métricas de performance por cultivo
-- 🔍 **Comparaciones temporales** para identificar tendencias entre lechuga y albahaca
-- ⚠️ **Sistema de alertas** basado en targets específicos por cultivo
-- 📊 **Visualizaciones interactivas** para toma de decisiones de producción
-- 🥬 **Gestión dual** de cultivos: 3 islas lechuga + 3 islas albahaca
+### 🔬 **Análisis Científico Avanzado**
+- 📊 **Estadísticas Universitarias**: Media, mediana, desviación estándar, asimetría, curtosis, análisis de quartiles
+- 🔍 **Análisis de Correlación**: Matrices de correlación Pearson y Spearman con pruebas de significancia
+- 📈 **Series Temporales**: Detección de tendencias, estacionalidad, autocorrelación y pruebas de estacionariedad
+- 🚨 **Detección de Anomalías**: Algoritmos Z-score y identificación automática de outliers
+- 🔮 **Predicción ML**: Forecasting de 24 horas con intervalos de confianza
+- 📍 **Change Point Detection**: Detección automática de cambios significativos en patrones
+
+### 📈 **Análisis de Rendimiento**
+- 🗓️ **Análisis Histórico Semanal**: Métricas completas de performance por cultivo y período
+- ⚖️ **Comparaciones Estadísticas**: Comparación temporal con tests de significancia estadística
+- 🎯 **Sistema de Alertas Inteligente**: Alertas multi-nivel basadas en targets específicos por cultivo
+- 📊 **Visualizaciones Científicas**: Gráficos interactivos profesionales con Recharts
+- 🥬 **Gestión Dual de Cultivos**: Control independiente para 3 islas lechuga + 3 islas albahaca
+
+### 🎮 **Análisis Gamificado (YOLO Analysis)**
+- 🏆 **Sistema de Logros**: Gamificación del rendimiento agrícola
+- 🎯 **Análisis de Incidentes**: Clasificación automática de severidad (leve, moderado, severo, crítico)
+- 🔍 **Reconocimiento de Patrones**: Detección temporal y predicción de incidentes
+- 📊 **Competencia entre Islas**: Rankings y comparativas de rendimiento
+- 🧪 **Laboratorio Experimental**: Herramientas avanzadas de experimentación
 
 ## 🏗️ **Arquitectura del Sistema**
 
@@ -44,11 +61,20 @@ graph TB
 
 ## 🌱 **Características Principales**
 
-### 📊 **Dashboard Inteligente**
-- **Análisis Histórico Semanal**: Análisis retrospectivo detallado por semana con métricas de rendimiento avanzadas
-- **Visualizaciones Dinámicas**: Gráficos interactivos y tablas responsivas para análisis profundo
-- **Comparador Temporal**: Herramienta avanzada para comparar parámetros entre diferentes períodos históricos
-- **Alertas en Tiempo Real**: Sistema de notificaciones basado en desviaciones de targets
+### 📊 **Dashboard Inteligente Multivista**
+- **Análisis Histórico Semanal**: Análisis retrospectivo científico con 15+ métricas estadísticas por parámetro
+- **Visualizaciones Dinámicas**: Sistema modular con 8 componentes de visualización especializados
+- **Comparador Temporal V2**: Herramienta avanzada con validación estadística y tests de significancia
+- **Evolución Temporal**: Análisis de tendencias a largo plazo con métricas de eficiencia global
+- **Debug & Verificación**: Sistema completo de debugging para validación de datos y cálculos
+- **Análisis Estadístico**: Suite completa de data science con 20+ análisis estadísticos
+
+### 🎛️ **Sistema de Control Avanzado**
+- **Sidebar Inteligente**: Panel de control colapsible con 5 pestañas especializadas
+- **Configuración en Tiempo Real**: Edición click-to-edit para todos los targets y configuraciones
+- **Gestión de Cultivos**: Mapeo dinámico isla-cultivo con actualización automática de targets
+- **Programación Temporal**: Control personalizado de ciclos día/noche con validación cruzada
+- **Validación de Estado**: Verificación automática de datos y alertas de calidad
 
 ### 🎯 **Parámetros Monitoreados**
 ```
