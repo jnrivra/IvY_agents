@@ -1,54 +1,96 @@
-import React, { useState, useCallback, useMemo } from 'react';
-import { Sprout, BarChart3, TrendingUp, Settings, Activity } from 'lucide-react';
-import { FileUpload } from './components/FileUpload';
-import { WeeklyAnalysisCard } from './components/WeeklyAnalysisCard';
-import { ComparisonTool } from './components/ComparisonTool';
-import { TargetConfigPanel } from './components/TargetConfigPanel';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { Sprout, BarChart3, TrendingUp, Activity, Bug } from 'lucide-react';
+import { Sidebar } from './components/Sidebar';
+import { ComparisonToolV2 } from './components/ComparisonToolV2';
 import { EvolutionChart } from './components/EvolutionChart';
+import { ComprehensiveWeeklyAnalysis } from './components/ComprehensiveWeeklyAnalysis';
+import { DebugDataViewer } from './components/DebugDataViewer';
 import { parseCSVData, analyzeWeeklyData, compareWeeks } from './utils/dataProcessor';
-import { SensorData, ComparisonData, CropTargets, Targets } from './types/data';
+import { SensorData, ComparisonData, CropTargets, Targets, IslandCropMapping } from './types/data';
 import { DEFAULT_CROP_TARGETS } from './utils/constants';
+import { usePersistentState } from './hooks/usePersistentState';
 
 function App() {
   const [data, setData] = useState<SensorData[]>([]);
-  const [activeTab, setActiveTab] = useState<'upload' | 'analysis' | 'comparison' | 'evolution'>('upload');
-  const [selectedWeek, setSelectedWeek] = useState<number>(1);
-  const [selectedYear, setSelectedYear] = useState<number>(2025);
-  const [selectedParameter, setSelectedParameter] = useState<'temperature' | 'humidity' | 'vpd' | 'co2'>('temperature');
+  const [error, setError] = useState<string | null>(null);
+  const [activeView, setActiveView] = usePersistentState<'analysis' | 'comparison' | 'evolution' | 'debug'>('app-activeView', 'analysis');
+  const [selectedWeek, setSelectedWeek] = usePersistentState<number>('app-selectedWeek', 1);
+  const [selectedYear, setSelectedYear] = usePersistentState<number>('app-selectedYear', 2025);
+  const [selectedPeriod, setSelectedPeriod] = usePersistentState<'all' | 'day' | 'night'>('app-selectedPeriod', 'all');
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState<boolean>('app-sidebarCollapsed', false);
   const [comparisonResult, setComparisonResult] = useState<ComparisonData | null>(null);
-  const [cropTargets, setCropTargets] = useState<CropTargets>(DEFAULT_CROP_TARGETS);
+  const [cropTargets, setCropTargets] = usePersistentState<CropTargets>('app-cropTargets', DEFAULT_CROP_TARGETS);
+  const [islandCropMapping, setIslandCropMapping] = usePersistentState<IslandCropMapping>('app-islandCropMapping', {
+    i1: 'lechuga',
+    i2: 'lechuga',
+    i3: 'lechuga',
+    i4: 'albahaca',
+    i5: 'albahaca',
+    i6: 'albahaca'
+  });
+  const defaultPlantSchedule = useMemo(() => ({
+    dayStart: 23,   // 11 PM - inicio del período de día (coincide con setpoints)
+    dayEnd: 17,     // 5 PM - fin del período de día
+    nightStart: 17, // 5 PM - inicio del período de noche
+    nightEnd: 23    // 11 PM - fin del período de noche
+  }), []);
+
+  const [plantSchedule, setPlantSchedule] = usePersistentState('app-plantSchedule', defaultPlantSchedule);
+
+  // Validar y corregir plantSchedule si tiene valores problemáticos
+  useEffect(() => {
+    if ((plantSchedule.dayStart === 6 && plantSchedule.dayEnd === 18) || 
+        (plantSchedule.dayStart === 1 && plantSchedule.dayEnd === 3)) {
+      // Detectar configuración problemática anterior y resetear
+      console.log('Resetting plant schedule to match setpoints default (11PM-5PM)');
+      setPlantSchedule(defaultPlantSchedule);
+    }
+  }, [plantSchedule, setPlantSchedule, defaultPlantSchedule]);
 
   const handleFileLoad = useCallback((csvContent: string, filename: string) => {
     try {
+      setError(null);
       const parsedData = parseCSVData(csvContent);
+      
+      if (parsedData.length === 0) {
+        setError('El archivo CSV no contiene datos válidos');
+        return;
+      }
+      
       setData(parsedData);
       
-      if (parsedData.length > 0) {
-        setActiveTab('analysis');
-      }
+      // Auto-select first available week and year
+      const weekSet = new Set(parsedData.map(d => d.week));
+      const yearSet = new Set(parsedData.map(d => d.year));
+      const weeks = Array.from(weekSet).sort((a, b) => a - b);
+      const years = Array.from(yearSet).sort((a, b) => a - b);
+      if (weeks.length > 0) setSelectedWeek(weeks[0]);
+      if (years.length > 0) setSelectedYear(years[0]);
     } catch (error) {
-      console.error('Error parsing CSV:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Error desconocido al procesar el archivo CSV';
+      setError(`Error al procesar el archivo: ${errorMessage}`);
     }
-  }, []);
+  }, [setSelectedWeek, setSelectedYear]);
+
 
   // Crear targets dinámicos basados en configuración de cultivos
   const dynamicTargets = useMemo((): Targets => {
     return {
       islands: {
-        i1: cropTargets.lechuga,  // Isla 1: Lechuga (Engorda)
-        i2: cropTargets.lechuga,  // Isla 2: Lechuga (Engorda)
-        i3: cropTargets.lechuga,  // Isla 3: Lechuga (Almácigo)
-        i4: cropTargets.lechuga,  // Isla 4: Lechuga (Engorda)
-        i5: cropTargets.albahaca, // Isla 5: Albahaca (Sector B)
-        i6: cropTargets.albahaca  // Isla 6: Albahaca (Sector B)
+        i1: cropTargets[islandCropMapping.i1],
+        i2: cropTargets[islandCropMapping.i2],
+        i3: cropTargets[islandCropMapping.i3],
+        i4: cropTargets[islandCropMapping.i4],
+        i5: cropTargets[islandCropMapping.i5],
+        i6: cropTargets[islandCropMapping.i6]
       }
     };
-  }, [cropTargets]);
+  }, [cropTargets, islandCropMapping]);
 
   const weeklyAnalysis = useMemo(() => {
     if (data.length === 0) return null;
-    return analyzeWeeklyData(data, selectedWeek, selectedYear, dynamicTargets);
-  }, [data, selectedWeek, selectedYear, dynamicTargets]);
+    return analyzeWeeklyData(data, selectedWeek, selectedYear, dynamicTargets, plantSchedule, selectedPeriod);
+  }, [data, selectedWeek, selectedYear, dynamicTargets, plantSchedule, selectedPeriod]);
 
   const availableWeeks = useMemo(() => {
     const weeks = new Set<string>();
@@ -73,218 +115,211 @@ function App() {
     setComparisonResult(result);
   }, [data]);
 
-  const handleUpdateTargets = useCallback((newTargets: CropTargets) => {
-    setCropTargets(newTargets);
-  }, []);
-
-  const tabs = [
-    { id: 'upload', name: 'Cargar Datos', icon: Settings },
+  const mainTabs = [
     { id: 'analysis', name: 'Análisis Semanal', icon: BarChart3 },
     { id: 'comparison', name: 'Comparación', icon: TrendingUp },
-    { id: 'evolution', name: 'Evolución Temporal', icon: Activity }
+    { id: 'evolution', name: 'Evolución Temporal', icon: Activity },
+    { id: 'debug', name: 'Debug', icon: Bug }
   ];
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <header className="header-gradient shadow-lg border-b border-white/30 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            <div className="flex items-center space-x-4">
-              <div className="p-2 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl shadow-lg">
-                <Sprout className="h-8 w-8 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                  DataRabbit
-                </h1>
-                <p className="text-sm text-gray-600 font-medium">Análisis Histórico de Cultivo Vertical</p>
-              </div>
-            </div>
-            
-            {data.length > 0 && (
-              <div className="glass-effect px-4 py-2">
-                <div className="text-sm font-semibold text-gray-700">
-                  {data.length.toLocaleString()} <span className="text-gray-500">registros</span>
+    <div className="min-h-screen bg-gray-50">
+      {/* Sidebar */}
+      <Sidebar
+        data={data}
+        onFileLoad={handleFileLoad}
+        selectedWeek={selectedWeek}
+        setSelectedWeek={setSelectedWeek}
+        selectedYear={selectedYear}
+        setSelectedYear={setSelectedYear}
+        selectedPeriod={selectedPeriod}
+        setSelectedPeriod={setSelectedPeriod}
+        cropTargets={cropTargets}
+        setCropTargets={setCropTargets}
+        islandCropMapping={islandCropMapping}
+        setIslandCropMapping={setIslandCropMapping}
+        plantSchedule={plantSchedule}
+        setPlantSchedule={setPlantSchedule}
+        isCollapsed={sidebarCollapsed}
+        setIsCollapsed={setSidebarCollapsed}
+      />
+
+      {/* Main Content Area */}
+      <div className={`transition-all duration-300 min-h-screen ${
+        sidebarCollapsed ? 'ml-16' : 'ml-96'
+      }`}>
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
+          <div className="px-6 py-4">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center space-x-4">
+                <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg">
+                  <Sprout className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-bold text-gray-900">DataRabbit</h1>
+                  <p className="text-sm text-gray-600">Análisis Histórico de Cultivo Vertical</p>
                 </div>
               </div>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Navigation Tabs */}
-      <nav className="bg-white/80 backdrop-blur-md shadow-lg border-b border-white/20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex space-x-2 overflow-x-auto py-2">
-            {tabs.map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              const isDisabled = tab.id !== 'upload' && data.length === 0;
               
-              return (
+              {data.length > 0 && (
+                <div className="bg-green-50 px-3 py-2 rounded-lg border border-green-200">
+                  <div className="text-sm font-medium text-green-800">
+                    {data.length.toLocaleString()} registros cargados
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Navigation Tabs */}
+        {data.length > 0 && (
+          <nav className="bg-white border-b border-gray-200">
+            <div className="px-6">
+              <div className="flex space-x-1 py-2">
+                {mainTabs.map(tab => {
+                  const Icon = tab.icon;
+                  const isActive = activeView === tab.id;
+                  
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveView(tab.id as 'analysis' | 'comparison' | 'evolution' | 'debug')}
+                      className={`
+                        flex items-center space-x-2 py-2 px-4 rounded-lg font-medium text-sm transition-colors
+                        ${isActive
+                          ? 'bg-blue-100 text-blue-700 border border-blue-200'
+                          : 'text-gray-600 hover:text-gray-800 hover:bg-gray-100'
+                        }
+                      `}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{tab.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </nav>
+        )}
+
+        {/* Main Content */}
+        <main className="p-6">
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <div className="flex items-center">
+                <div className="text-red-800 font-medium">
+                  Error: {error}
+                </div>
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  disabled={isDisabled}
-                  className={`
-                    flex items-center space-x-3 py-3 px-6 rounded-xl font-medium text-sm whitespace-nowrap transition-all duration-200 transform
-                    ${isActive
-                      ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg scale-105'
-                      : isDisabled 
-                        ? 'text-gray-400 cursor-not-allowed'
-                        : 'text-gray-600 hover:text-gray-800 hover:bg-gray-100 hover:scale-105'
-                    }
-                  `}
+                  onClick={() => setError(null)}
+                  className="ml-auto text-red-600 hover:text-red-800"
                 >
-                  <Icon className="h-5 w-5" />
-                  <span>{tab.name}</span>
+                  ×
                 </button>
-              );
-            })}
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {activeTab === 'upload' && (
-          <div className="max-w-2xl mx-auto">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                Cargar Datos de Sensores
-              </h2>
-              <p className="text-gray-600">
-                Sube tu archivo CSV con los datos de las islas de cultivo para comenzar el análisis
-              </p>
+              </div>
             </div>
-            <FileUpload onFileLoad={handleFileLoad} />
-          </div>
-        )}
-
-
-        {activeTab === 'analysis' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                  Análisis Histórico Semanal
+          )}
+          
+          {data.length === 0 ? (
+            <div className="flex items-center justify-center min-h-96">
+              <div className="text-center">
+                <Sprout className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                  No hay datos cargados
                 </h2>
-                <p className="text-gray-600">
-                  Análisis retrospectivo detallado por semana y parámetro
+                <p className="text-gray-600 mb-4">
+                  Usa el panel de control izquierdo para cargar tu archivo CSV
                 </p>
               </div>
-              
-              <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
-                <div className="flex space-x-2">
-                  <select
-                    value={selectedWeek}
-                    onChange={(e) => setSelectedWeek(Number(e.target.value))}
-                    className="select-field"
-                  >
-                    {Array.from({ length: 53 }, (_, i) => i + 1).map(week => (
-                      <option key={week} value={week}>Semana {week}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
-                    className="select-field"
-                  >
-                    <option value={2024}>2024</option>
-                    <option value={2025}>2025</option>
-                  </select>
+            </div>
+          ) : (
+            <>
+              {activeView === 'analysis' && weeklyAnalysis && (
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                      Análisis Semanal Detallado
+                    </h2>
+                    <p className="text-gray-600">
+                      Análisis completo de parámetros por isla con gráficos y métricas detalladas
+                    </p>
+                  </div>
+                  
+                  <ComprehensiveWeeklyAnalysis
+                    analysis={weeklyAnalysis}
+                    islandCropMapping={islandCropMapping}
+                    cropTargets={cropTargets}
+                  />
                 </div>
-                
-                <select
-                  value={selectedParameter}
-                  onChange={(e) => setSelectedParameter(e.target.value as any)}
-                  className="select-field"
-                >
-                  <option value="temperature">Temperatura</option>
-                  <option value="humidity">Humedad</option>
-                  <option value="vpd">VPD</option>
-                  <option value="co2">CO2</option>
-                </select>
-              </div>
-            </div>
-
-            {weeklyAnalysis ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <WeeklyAnalysisCard
-                  analysis={weeklyAnalysis}
-                  parameter={selectedParameter}
-                  metric="avg"
-                />
-                <WeeklyAnalysisCard
-                  analysis={weeklyAnalysis}
-                  parameter={selectedParameter}
-                  metric="outOfRangePercentage"
-                />
-              </div>
-            ) : (
-              <div className="card text-center py-12">
-                <p className="text-gray-500">
-                  No hay datos disponibles para la semana {selectedWeek}/{selectedYear}
-                </p>
-              </div>
-            )}
-
-            <TargetConfigPanel 
-              cropTargets={cropTargets}
-              onUpdateTargets={handleUpdateTargets}
-            />
-          </div>
-        )}
+              )}
 
 
-        {activeTab === 'comparison' && (
-          <div>
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                Comparación Histórica de Semanas
-              </h2>
-              <p className="text-gray-600">
-                Compara parámetros entre diferentes semanas para analizar evolución histórica
-              </p>
-            </div>
-            
-            <ComparisonTool
-              onCompare={handleCompare}
-              comparisonResult={comparisonResult}
-              availableWeeks={availableWeeks}
-            />
+              {activeView === 'comparison' && (
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                      Comparación Histórica de Semanas
+                    </h2>
+                    <p className="text-gray-600">
+                      Compara parámetros entre diferentes semanas para analizar evolución histórica
+                    </p>
+                  </div>
+                  
+                  <ComparisonToolV2
+                    onCompare={handleCompare}
+                    comparisonResult={comparisonResult}
+                    availableWeeks={availableWeeks}
+                    data={data}
+                  />
+                </div>
+              )}
 
-            <TargetConfigPanel 
-              cropTargets={cropTargets}
-              onUpdateTargets={handleUpdateTargets}
-            />
-          </div>
-        )}
+              {activeView === 'evolution' && (
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                      Evolución Temporal de Fuera de Rango
+                    </h2>
+                    <p className="text-gray-600">
+                      Analiza la evolución de parámetros fuera de rango por isla en períodos específicos
+                    </p>
+                  </div>
+                  
+                  <EvolutionChart
+                    data={data}
+                    dynamicTargets={dynamicTargets}
+                    selectedPeriod={selectedPeriod}
+                    plantSchedule={plantSchedule}
+                  />
+                </div>
+              )}
 
-        {activeTab === 'evolution' && (
-          <div>
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                Evolución Temporal de Fueras de Rango
-              </h2>
-              <p className="text-gray-600">
-                Analiza la evolución de parámetros fuera de rango por isla en períodos específicos
-              </p>
-            </div>
-            
-            <EvolutionChart
-              data={data}
-              dynamicTargets={dynamicTargets}
-            />
 
-            <TargetConfigPanel 
-              cropTargets={cropTargets}
-              onUpdateTargets={handleUpdateTargets}
-            />
-          </div>
-        )}
-      </main>
+              {activeView === 'debug' && (
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                      Debug de Datos y Cálculos
+                    </h2>
+                    <p className="text-gray-600">
+                      Verifica los datos raw y cálculos que alimentan los gráficos y análisis
+                    </p>
+                  </div>
+                  
+                  <DebugDataViewer
+                    analysis={weeklyAnalysis}
+                    rawData={data}
+                    selectedWeek={selectedWeek}
+                    selectedYear={selectedYear}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

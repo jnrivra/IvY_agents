@@ -65,6 +65,12 @@ export const TargetConfigPanel: React.FC<TargetConfigPanelProps> = ({
     const targets = editingTargets[crop][parameter as keyof IslandTargets] as any;
     const unit = UNITS[parameter as keyof typeof UNITS];
 
+    // Verificar si targets existe antes de continuar
+    if (!targets) {
+      console.error(`No targets found for crop: ${crop}, parameter: ${parameter}`);
+      return null;
+    }
+
     return (
       <div key={parameter} className="bg-gray-50 rounded-lg p-4">
         <h4 className="font-medium text-gray-900 mb-3">

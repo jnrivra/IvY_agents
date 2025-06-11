@@ -81,41 +81,50 @@ export interface AlertStatus {
   timestamp: Date;
 }
 
+export interface ParameterAnalysis {
+  avg: number;
+  min: number;
+  max: number;
+  outOfRangeHours: number;
+  outOfRangePercentage: number;
+  stdDev?: number;
+  coefficientOfVariation?: number;
+  trend?: string;
+  targetBias?: string;
+  stability?: 'stable' | 'moderate' | 'variable';
+}
+
+export interface LightAnalysis {
+  actualDayHours: number;
+  actualNightHours: number;
+  targetDayHours: number;
+  targetNightHours: number;
+  dayHoursDifference: number;
+  nightHoursDifference: number;
+  lightCycleAccuracy: number; // Porcentaje de precisión del ciclo de luz
+}
+
 export interface WeeklyAnalysis {
   week: number;
   year: number;
   islands: {
     [key: string]: {
-      temperature: {
-        avg: number;
-        min: number;
-        max: number;
-        outOfRangeHours: number;
-        outOfRangePercentage: number;
-      };
-      humidity: {
-        avg: number;
-        min: number;
-        max: number;
-        outOfRangeHours: number;
-        outOfRangePercentage: number;
-      };
-      vpd: {
-        avg: number;
-        min: number;
-        max: number;
-        outOfRangeHours: number;
-        outOfRangePercentage: number;
-      };
-      co2?: {
-        avg: number;
-        min: number;
-        max: number;
-        outOfRangeHours: number;
-        outOfRangePercentage: number;
-      };
+      temperature: ParameterAnalysis;
+      humidity: ParameterAnalysis;
+      vpd: ParameterAnalysis;
+      co2?: ParameterAnalysis;
+      lightAnalysis?: LightAnalysis;
     };
   };
+}
+
+export interface IslandCropMapping {
+  i1: 'lechuga' | 'albahaca';
+  i2: 'lechuga' | 'albahaca';
+  i3: 'lechuga' | 'albahaca';
+  i4: 'lechuga' | 'albahaca';
+  i5: 'lechuga' | 'albahaca';
+  i6: 'lechuga' | 'albahaca';
 }
 
 export interface ComparisonData {

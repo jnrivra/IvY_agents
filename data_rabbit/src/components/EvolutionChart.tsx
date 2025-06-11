@@ -2,121 +2,182 @@ import React, { useState, useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { Activity } from 'lucide-react';
 import { SensorData, Targets } from '../types/data';
-import { ISLAND_NAMES, PARAMETER_NAMES, UNITS } from '../utils/constants';
+import { ISLAND_NAMES } from '../utils/constants';
 import { analyzeWeeklyData } from '../utils/dataProcessor';
 
 interface EvolutionChartProps {
   data: SensorData[];
   dynamicTargets: Targets;
+  selectedPeriod: 'all' | 'day' | 'night';
+  plantSchedule: {
+    dayStart: number;
+    dayEnd: number;
+    nightStart: number;
+    nightEnd: number;
+  };
 }
 
 export const EvolutionChart: React.FC<EvolutionChartProps> = ({
   data,
-  dynamicTargets
+  dynamicTargets,
+  selectedPeriod,
+  plantSchedule
 }) => {
-  const [selectedIsland, setSelectedIsland] = useState<string>('i1');
+  const [selectedIslands, setSelectedIslands] = useState<Set<string>>(new Set(['i1']));
+  const [showAverage, setShowAverage] = useState<boolean>(false);
   const [startWeek, setStartWeek] = useState<number>(15);
   const [endWeek, setEndWeek] = useState<number>(20);
   const [selectedYear, setSelectedYear] = useState<number>(2025);
   const [chartType, setChartType] = useState<'line' | 'bar'>('line');
+  
+  // Estado para controlar visibilidad de líneas
+  const [hiddenLines, setHiddenLines] = useState<Set<string>>(new Set());
 
-  // Calcular evolución de datos fuera de rango
+  // Función para manejar clics en leyenda
+  const handleLegendClick = (dataKey: string) => {
+    setHiddenLines(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(dataKey)) {
+        newSet.delete(dataKey);
+      } else {
+        newSet.add(dataKey);
+      }
+      return newSet;
+    });
+  };
+
+  // Resetear líneas ocultas cuando cambian las islas seleccionadas
+  React.useEffect(() => {
+    setHiddenLines(new Set());
+  }, [selectedIslands]);
+
+  // Get available weeks from data
+  const availableWeeks = useMemo(() => {
+    const weeks = new Set<number>();
+    data.forEach(d => {
+      if (d.year === selectedYear) {
+        weeks.add(d.week);
+      }
+    });
+    return Array.from(weeks).sort((a, b) => a - b);
+  }, [data, selectedYear]);
+
+  // Update start/end weeks when available weeks change
+  React.useEffect(() => {
+    if (availableWeeks.length > 0) {
+      if (!availableWeeks.includes(startWeek)) {
+        setStartWeek(Math.min(...availableWeeks));
+      }
+      if (!availableWeeks.includes(endWeek)) {
+        setEndWeek(Math.max(...availableWeeks));
+      }
+    }
+  }, [availableWeeks, startWeek, endWeek]);
+
+  // Calcular evolución de datos fuera de rango para las islas seleccionadas
   const evolutionData = useMemo(() => {
+    // Si no hay islas seleccionadas y tampoco promedio, no mostrar nada
+    if (selectedIslands.size === 0 && !showAverage) return [];
+    
     const results = [];
     
     for (let week = startWeek; week <= endWeek; week++) {
-      const weeklyAnalysis = analyzeWeeklyData(data, week, selectedYear, dynamicTargets);
+      const weeklyAnalysis = analyzeWeeklyData(data, week, selectedYear, dynamicTargets, plantSchedule, selectedPeriod);
       
-      if (weeklyAnalysis && weeklyAnalysis.islands[selectedIsland]) {
-        const islandData = weeklyAnalysis.islands[selectedIsland];
+      if (weeklyAnalysis) {
+        const weekData: any = { week: `S${week}`, weekNumber: week };
         
-        results.push({
-          week: `S${week}`,
-          weekNumber: week,
-          temperature: islandData.temperature.outOfRangePercentage,
-          humidity: islandData.humidity.outOfRangePercentage,
-          vpd: islandData.vpd.outOfRangePercentage,
-          co2: islandData.co2?.outOfRangePercentage || 0,
-          // También incluir horas para tooltips
-          temperatureHours: islandData.temperature.outOfRangeHours,
-          humidityHours: islandData.humidity.outOfRangeHours,
-          vpdHours: islandData.vpd.outOfRangeHours,
-          co2Hours: islandData.co2?.outOfRangeHours || 0,
-          // Promedios para referencia
-          tempAvg: islandData.temperature.avg,
-          humidityAvg: islandData.humidity.avg,
-          vpdAvg: islandData.vpd.avg,
-          co2Avg: islandData.co2?.avg || 0
-        });
+        // Agregar datos de cada isla seleccionada (solo si hay islas seleccionadas)
+        if (selectedIslands.size > 0) {
+          Array.from(selectedIslands).forEach(island => {
+            const iData = weeklyAnalysis.islands[island];
+            if (iData) {
+              // Datos principales para cada parámetro
+              weekData[`${island}_temperature`] = iData.temperature.outOfRangePercentage;
+              weekData[`${island}_humidity`] = iData.humidity.outOfRangePercentage;
+              weekData[`${island}_vpd`] = iData.vpd.outOfRangePercentage;
+              // Para CO2, usar el promedio de la parcela para todas las islas
+              const co2Data = weeklyAnalysis.islands['i1']?.co2; // CO2 es el mismo para todas las islas
+              weekData[`${island}_co2`] = co2Data?.outOfRangePercentage || 0;
+              
+              // Información adicional para tooltips
+              weekData[`${island}_tempHours`] = iData.temperature.outOfRangeHours;
+              weekData[`${island}_humidityHours`] = iData.humidity.outOfRangeHours;
+              weekData[`${island}_vpdHours`] = iData.vpd.outOfRangeHours;
+              weekData[`${island}_co2Hours`] = co2Data?.outOfRangeHours || 0;
+              
+              // Calcular horas de luces encendidas para esta semana
+              const weekFilteredData = data.filter(d => d.week === week && d.year === selectedYear);
+              let totalLightHours = 0;
+              
+              weekFilteredData.forEach(record => {
+                const lightValue = record.lights[island as keyof typeof record.lights];
+                if (lightValue > 0.5) { // Considerar encendido si > 0.5
+                  totalLightHours += (5 / 60); // Cada registro = 5 minutos
+                }
+              });
+              
+              // Porcentaje basado en 126 horas máximas por semana (18h/día * 7 días)
+              const lightUsagePercentage = (totalLightHours / 126) * 100;
+              weekData[`${island}_lightHours`] = Math.round(totalLightHours * 100) / 100;
+              weekData[`${island}_lightPercentage`] = Math.round(lightUsagePercentage * 100) / 100;
+            }
+          });
+        }
+        
+        // Agregar datos del promedio si está seleccionado (independientemente de las islas)
+        if (showAverage) {
+          const allIslands = ['i1', 'i2', 'i3', 'i4', 'i5', 'i6'];
+          const validIslands = allIslands.filter(island => weeklyAnalysis.islands[island]);
+          
+          if (validIslands.length > 0) {
+            // Calcular promedios
+            const avgTemp = validIslands.reduce((sum, island) => 
+              sum + (weeklyAnalysis.islands[island].temperature?.outOfRangePercentage || 0), 0) / validIslands.length;
+            const avgHumidity = validIslands.reduce((sum, island) => 
+              sum + (weeklyAnalysis.islands[island].humidity?.outOfRangePercentage || 0), 0) / validIslands.length;
+            const avgVpd = validIslands.reduce((sum, island) => 
+              sum + (weeklyAnalysis.islands[island].vpd?.outOfRangePercentage || 0), 0) / validIslands.length;
+            
+            // Para CO2 usar el mismo valor que ya está calculado
+            const co2Data = weeklyAnalysis.islands['i1']?.co2;
+            
+            // Calcular promedio de horas de luz
+            const weekFilteredData = data.filter(d => d.week === week && d.year === selectedYear);
+            let avgLightHours = 0;
+            
+            validIslands.forEach(island => {
+              let totalLightHours = 0;
+              weekFilteredData.forEach(record => {
+                const lightValue = record.lights[island as keyof typeof record.lights];
+                if (lightValue > 0.5) {
+                  totalLightHours += (5 / 60);
+                }
+              });
+              avgLightHours += totalLightHours;
+            });
+            avgLightHours = avgLightHours / validIslands.length;
+            const avgLightPercentage = (avgLightHours / 126) * 100;
+            
+            // Agregar datos del promedio
+            weekData['average_temperature'] = Math.round(avgTemp * 100) / 100;
+            weekData['average_humidity'] = Math.round(avgHumidity * 100) / 100;
+            weekData['average_vpd'] = Math.round(avgVpd * 100) / 100;
+            weekData['average_co2'] = co2Data?.outOfRangePercentage || 0;
+            weekData['average_lightHours'] = Math.round(avgLightHours * 100) / 100;
+            weekData['average_lightPercentage'] = Math.round(avgLightPercentage * 100) / 100;
+          }
+        }
+        
+        results.push(weekData);
       }
     }
     
     return results;
-  }, [data, selectedIsland, startWeek, endWeek, selectedYear, dynamicTargets]);
+  }, [data, selectedIslands, startWeek, endWeek, selectedYear, dynamicTargets, selectedPeriod, plantSchedule, showAverage]);
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-white p-4 border border-gray-200 rounded-lg shadow-lg">
-          <p className="font-medium text-gray-900 mb-2">{label} - {ISLAND_NAMES[selectedIsland as keyof typeof ISLAND_NAMES]}</p>
-          {payload.map((entry: any, index: number) => (
-            <div key={index} className="space-y-1 text-sm">
-              <p style={{ color: entry.color }}>
-                <span className="font-medium">{PARAMETER_NAMES[entry.dataKey as keyof typeof PARAMETER_NAMES]}:</span>
-              </p>
-              <p className="ml-2">
-                Fuera de rango: <span className="font-medium">{entry.value}%</span>
-              </p>
-              <p className="ml-2">
-                Horas: <span className="font-medium">{data[`${entry.dataKey}Hours`]}h</span>
-              </p>
-              <p className="ml-2">
-                Promedio: <span className="font-medium">
-                  {data[`${entry.dataKey === 'temperature' ? 'temp' : entry.dataKey}Avg`]}
-                  {UNITS[entry.dataKey as keyof typeof UNITS]}
-                </span>
-              </p>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
 
-  const parameters = useMemo(() => {
-    const params = ['temperature', 'humidity', 'vpd'];
-    if (selectedIsland === 'i1' || selectedIsland === 'i2') {
-      params.push('co2');
-    }
-    return params;
-  }, [selectedIsland]);
 
-  const colors = {
-    temperature: '#ef4444',
-    humidity: '#3b82f6', 
-    vpd: '#10b981',
-    co2: '#f59e0b'
-  };
-
-  // Calcular estadísticas del período
-  const periodStats = useMemo(() => {
-    if (evolutionData.length === 0) return null;
-    
-    const stats: any = {};
-    parameters.forEach(param => {
-      const values = evolutionData.map(d => d[param as keyof typeof d] as number);
-      stats[param] = {
-        avg: Math.round((values.reduce((sum, val) => sum + val, 0) / values.length) * 100) / 100,
-        max: Math.max(...values),
-        min: Math.min(...values),
-        trend: values[values.length - 1] - values[0] // Cambio del inicio al final
-      };
-    });
-    
-    return stats;
-  }, [evolutionData, parameters]);
 
   return (
     <div className="space-y-6">
@@ -131,34 +192,58 @@ export const EvolutionChart: React.FC<EvolutionChartProps> = ({
           </h3>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Isla
+              Islas a Comparar
             </label>
-            <select
-              value={selectedIsland}
-              onChange={(e) => setSelectedIsland(e.target.value)}
-              className="select-field"
-            >
+            <div className="flex flex-wrap gap-3">
               {Object.entries(ISLAND_NAMES).map(([key, name]) => (
-                <option key={key} value={key}>{name}</option>
+                <label key={key} className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIslands.has(key)}
+                    onChange={(e) => {
+                      const newSelected = new Set(selectedIslands);
+                      if (e.target.checked) {
+                        newSelected.add(key);
+                      } else {
+                        newSelected.delete(key);
+                      }
+                      setSelectedIslands(newSelected);
+                    }}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm text-gray-700">{name}</span>
+                </label>
               ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Año
-            </label>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="select-field"
-            >
-              <option value={2024}>2024</option>
-              <option value={2025}>2025</option>
-            </select>
+            </div>
+            <div className="mt-3 space-y-2">
+              <label className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  checked={showAverage}
+                  onChange={(e) => setShowAverage(e.target.checked)}
+                  className="rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                />
+                <span className="text-sm font-medium text-purple-700">📊 Promedio</span>
+              </label>
+              
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setSelectedIslands(new Set(Object.keys(ISLAND_NAMES)))}
+                  className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
+                >
+                  Todas
+                </button>
+                <button
+                  onClick={() => setSelectedIslands(new Set())}
+                  className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                >
+                  Ninguna
+                </button>
+              </div>
+            </div>
           </div>
 
           <div>
@@ -170,7 +255,7 @@ export const EvolutionChart: React.FC<EvolutionChartProps> = ({
               onChange={(e) => setStartWeek(Number(e.target.value))}
               className="select-field"
             >
-              {Array.from({ length: 53 }, (_, i) => i + 1).map(week => (
+              {availableWeeks.map(week => (
                 <option key={week} value={week}>Semana {week}</option>
               ))}
             </select>
@@ -185,7 +270,7 @@ export const EvolutionChart: React.FC<EvolutionChartProps> = ({
               onChange={(e) => setEndWeek(Number(e.target.value))}
               className="select-field"
             >
-              {Array.from({ length: 53 }, (_, i) => i + 1)
+              {availableWeeks
                 .filter(week => week >= startWeek)
                 .map(week => (
                 <option key={week} value={week}>Semana {week}</option>
@@ -207,123 +292,346 @@ export const EvolutionChart: React.FC<EvolutionChartProps> = ({
             </select>
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Año
+            </label>
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              className="select-field"
+            >
+              <option value={2024}>2024</option>
+              <option value={2025}>2025</option>
+            </select>
+          </div>
+
           <div className="flex items-end">
             <div className="text-sm text-gray-600">
               <p><strong>Período:</strong> {endWeek - startWeek + 1} semanas</p>
-              <p><strong>Cultivo:</strong> {selectedIsland.startsWith('i5') || selectedIsland.startsWith('i6') ? 'Albahaca' : 'Lechuga'}</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Estadísticas del período */}
-      {periodStats && (
-        <div className="card">
-          <h3 className="text-xl font-bold text-gray-900 mb-6">
-            📊 Estadísticas del Período
-          </h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {parameters.map(param => {
-              const stats = periodStats[param];
-              const trendIcon = stats.trend > 0 ? '↗️' : stats.trend < 0 ? '↘️' : '➡️';
-              const trendColor = stats.trend > 0 ? 'text-red-600' : stats.trend < 0 ? 'text-green-600' : 'text-gray-600';
-              
-              return (
-                <div key={param} className="stat-card group">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-semibold text-gray-900">
-                      {PARAMETER_NAMES[param as keyof typeof PARAMETER_NAMES]}
-                    </h4>
-                    <div className="text-2xl">{trendIcon}</div>
-                  </div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Promedio:</span>
-                      <span className="font-bold text-blue-600">{stats.avg}%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Máximo:</span>
-                      <span className="font-bold text-red-500">{stats.max}%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Mínimo:</span>
-                      <span className="font-bold text-green-500">{stats.min}%</span>
-                    </div>
-                    <div className={`flex justify-between ${trendColor}`}>
-                      <span>Tendencia:</span>
-                      <span className="font-bold">{Math.abs(stats.trend).toFixed(1)}%</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
-      {/* Gráfico principal */}
+      {/* Gráficos separados por parámetro */}
       {evolutionData.length > 0 ? (
-        <div className="card">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">
-            Evolución de Tiempo Fuera de Rango - {ISLAND_NAMES[selectedIsland as keyof typeof ISLAND_NAMES]}
-          </h3>
-          
-          <div className="h-96">
-            <ResponsiveContainer width="100%" height="100%">
-              {chartType === 'line' ? (
-                <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="week" />
-                  <YAxis 
-                    label={{ 
-                      value: 'Tiempo fuera de rango (%)', 
-                      angle: -90, 
-                      position: 'insideLeft',
-                      style: { textAnchor: 'middle' }
-                    }}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  
-                  {parameters.map(param => (
+        <div className="space-y-6">
+          {/* Grid de gráficos por parámetro */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Gráfico de Temperatura */}
+            <div className="card">
+              <h4 className="text-md font-semibold text-gray-900 mb-4 flex items-center">
+                🌡️ Temperatura - Tiempo Fuera de Rango
+              </h4>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="week" />
+                    <YAxis 
+                      label={{ 
+                        value: 'Tiempo fuera de rango (%)', 
+                        angle: -90, 
+                        position: 'insideLeft',
+                        style: { textAnchor: 'middle' }
+                      }}
+                    />
+                    <Tooltip 
+                      formatter={(value: any, name: any) => [`${value}%`, name]}
+                      labelFormatter={(label) => `${label} - Temperatura`}
+                    />
+                    <Legend 
+                      onClick={(e) => {
+                        const dataKey = e.dataKey as string;
+                        handleLegendClick(dataKey);
+                      }}
+                      wrapperStyle={{ cursor: 'pointer' }}
+                    />
+                    
+                    {Array.from(selectedIslands).map((island, index) => {
+                      const lineKey = `${island}_temperature`;
+                      return !hiddenLines.has(lineKey) ? (
+                        <Line
+                          key={lineKey}
+                          type="monotone"
+                          dataKey={lineKey}
+                          stroke={`hsl(${0 + (index * 60)}, 70%, 50%)`}
+                          strokeWidth={selectedIslands.size === 1 ? 3 : 2}
+                          dot={{ strokeWidth: 2, r: selectedIslands.size === 1 ? 4 : 3 }}
+                          name={ISLAND_NAMES[island as keyof typeof ISLAND_NAMES]}
+                          strokeDasharray={index % 2 === 0 ? "0" : "5 5"}
+                        />
+                      ) : null;
+                    })}
+                    
+                    {/* Línea del promedio si está seleccionada */}
+                    {showAverage && !hiddenLines.has('average_temperature') && (
+                      <Line
+                        type="monotone"
+                        dataKey="average_temperature"
+                        stroke="#9333ea"
+                        strokeWidth={4}
+                        dot={{ strokeWidth: 3, r: 5, fill: '#9333ea' }}
+                        name="📊 Promedio"
+                        strokeDasharray="8 8"
+                      />
+                    )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Gráfico de Humedad */}
+            <div className="card">
+              <h4 className="text-md font-semibold text-gray-900 mb-4 flex items-center">
+                💧 Humedad - Tiempo Fuera de Rango
+              </h4>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="week" />
+                    <YAxis 
+                      label={{ 
+                        value: 'Tiempo fuera de rango (%)', 
+                        angle: -90, 
+                        position: 'insideLeft',
+                        style: { textAnchor: 'middle' }
+                      }}
+                    />
+                    <Tooltip 
+                      formatter={(value: any, name: any) => [`${value}%`, name]}
+                      labelFormatter={(label) => `${label} - Humedad`}
+                    />
+                    <Legend 
+                      onClick={(e) => {
+                        const dataKey = e.dataKey as string;
+                        handleLegendClick(dataKey);
+                      }}
+                      wrapperStyle={{ cursor: 'pointer' }}
+                    />
+                    
+                    {Array.from(selectedIslands).map((island, index) => {
+                      const lineKey = `${island}_humidity`;
+                      return !hiddenLines.has(lineKey) ? (
+                        <Line
+                          key={lineKey}
+                          type="monotone"
+                          dataKey={lineKey}
+                          stroke={`hsl(${220 + (index * 60)}, 70%, 50%)`}
+                          strokeWidth={selectedIslands.size === 1 ? 3 : 2}
+                          dot={{ strokeWidth: 2, r: selectedIslands.size === 1 ? 4 : 3 }}
+                          name={ISLAND_NAMES[island as keyof typeof ISLAND_NAMES]}
+                          strokeDasharray={index % 2 === 0 ? "0" : "5 5"}
+                        />
+                      ) : null;
+                    })}
+                    
+                    {/* Línea del promedio si está seleccionada */}
+                    {showAverage && !hiddenLines.has('average_humidity') && (
+                      <Line
+                        type="monotone"
+                        dataKey="average_humidity"
+                        stroke="#9333ea"
+                        strokeWidth={4}
+                        dot={{ strokeWidth: 3, r: 5, fill: '#9333ea' }}
+                        name="📊 Promedio"
+                        strokeDasharray="8 8"
+                      />
+                    )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Gráfico de VPD */}
+            <div className="card">
+              <h4 className="text-md font-semibold text-gray-900 mb-4 flex items-center">
+                🌿 VPD - Tiempo Fuera de Rango
+              </h4>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="week" />
+                    <YAxis 
+                      label={{ 
+                        value: 'Tiempo fuera de rango (%)', 
+                        angle: -90, 
+                        position: 'insideLeft',
+                        style: { textAnchor: 'middle' }
+                      }}
+                    />
+                    <Tooltip 
+                      formatter={(value: any, name: any) => [`${value}%`, name]}
+                      labelFormatter={(label) => `${label} - VPD`}
+                    />
+                    <Legend 
+                      onClick={(e) => {
+                        const dataKey = e.dataKey as string;
+                        handleLegendClick(dataKey);
+                      }}
+                      wrapperStyle={{ cursor: 'pointer' }}
+                    />
+                    
+                    {Array.from(selectedIslands).map((island, index) => {
+                      const lineKey = `${island}_vpd`;
+                      return !hiddenLines.has(lineKey) ? (
+                        <Line
+                          key={lineKey}
+                          type="monotone"
+                          dataKey={lineKey}
+                          stroke={`hsl(${120 + (index * 60)}, 70%, 50%)`}
+                          strokeWidth={selectedIslands.size === 1 ? 3 : 2}
+                          dot={{ strokeWidth: 2, r: selectedIslands.size === 1 ? 4 : 3 }}
+                          name={ISLAND_NAMES[island as keyof typeof ISLAND_NAMES]}
+                          strokeDasharray={index % 2 === 0 ? "0" : "5 5"}
+                        />
+                      ) : null;
+                    })}
+                    
+                    {/* Línea del promedio si está seleccionada */}
+                    {showAverage && !hiddenLines.has('average_vpd') && (
+                      <Line
+                        type="monotone"
+                        dataKey="average_vpd"
+                        stroke="#9333ea"
+                        strokeWidth={4}
+                        dot={{ strokeWidth: 3, r: 5, fill: '#9333ea' }}
+                        name="📊 Promedio"
+                        strokeDasharray="8 8"
+                      />
+                    )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Gráfico de CO2 (promedio de toda la parcela) */}
+            <div className="card">
+              <h4 className="text-md font-semibold text-gray-900 mb-4 flex items-center">
+                🌬️ CO2 - Tiempo Fuera de Rango
+                <span className="text-xs text-gray-500 ml-2">(Promedio de toda la parcela)</span>
+              </h4>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="week" />
+                    <YAxis 
+                      label={{ 
+                        value: 'Tiempo fuera de rango (%)', 
+                        angle: -90, 
+                        position: 'insideLeft',
+                        style: { textAnchor: 'middle' }
+                      }}
+                    />
+                    <Tooltip 
+                      formatter={(value: any, name: any) => [`${value}%`, 'CO2 Parcela']}
+                      labelFormatter={(label) => `${label} - CO2`}
+                    />
+                    <Legend />
+                    
+                    {/* Solo una línea para CO2 que representa toda la parcela */}
                     <Line
-                      key={param}
                       type="monotone"
-                      dataKey={param}
-                      stroke={colors[param as keyof typeof colors]}
-                      strokeWidth={2}
+                      dataKey="i1_co2"
+                      stroke="#8b5cf6"
+                      strokeWidth={3}
                       dot={{ strokeWidth: 2, r: 4 }}
-                      name={PARAMETER_NAMES[param as keyof typeof PARAMETER_NAMES]}
+                      name="CO2 Parcela"
                     />
-                  ))}
-                </LineChart>
-              ) : (
-                <BarChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="week" />
-                  <YAxis 
-                    label={{ 
-                      value: 'Tiempo fuera de rango (%)', 
-                      angle: -90, 
-                      position: 'insideLeft',
-                      style: { textAnchor: 'middle' }
-                    }}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  
-                  {parameters.map(param => (
-                    <Bar
-                      key={param}
-                      dataKey={param}
-                      fill={colors[param as keyof typeof colors]}
-                      name={PARAMETER_NAMES[param as keyof typeof PARAMETER_NAMES]}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Gráfico de Evolución de Uso de Luces */}
+            <div className="card lg:col-span-2">
+              <h4 className="text-md font-semibold text-gray-900 mb-4 flex items-center">
+                💡 Evolución del Uso de Luces - Porcentaje de Tiempo Encendidas
+              </h4>
+              <div className="mb-3 text-sm text-gray-600">
+                <p>Porcentaje de tiempo que las luces estuvieron encendidas por semana (126h = 100%, equivale a 18h/día)</p>
+              </div>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="week" />
+                    <YAxis 
+                      domain={[0, 'dataMax + 10']}
+                      label={{ 
+                        value: 'Uso de Luces (%)', 
+                        angle: -90, 
+                        position: 'insideLeft',
+                        style: { textAnchor: 'middle' }
+                      }}
                     />
-                  ))}
-                </BarChart>
-              )}
-            </ResponsiveContainer>
+                    <Tooltip 
+                      formatter={(value: any, name: any, props: any) => {
+                        if (typeof name === 'string' && name.includes('_lightPercentage')) {
+                          const island = name.split('_')[0];
+                          const hours = props.payload[`${island}_lightHours`];
+                          return [`${value}% (${hours}h)`, ISLAND_NAMES[island as keyof typeof ISLAND_NAMES]];
+                        }
+                        return [`${value}%`, name];
+                      }}
+                      labelFormatter={(label) => `${label} - Uso de Luces`}
+                    />
+                    <Legend 
+                      onClick={(e) => {
+                        const dataKey = e.dataKey as string;
+                        handleLegendClick(dataKey);
+                      }}
+                      wrapperStyle={{ cursor: 'pointer' }}
+                    />
+                    
+                    {/* Línea de referencia 100% */}
+                    <Line
+                      type="monotone"
+                      dataKey={() => 100}
+                      stroke="#ef4444"
+                      strokeWidth={2}
+                      strokeDasharray="8 8"
+                      dot={false}
+                      name="Objetivo (100%)"
+                    />
+                    
+                    {Array.from(selectedIslands).map((island, index) => {
+                      const lineKey = `${island}_lightPercentage`;
+                      return !hiddenLines.has(lineKey) ? (
+                        <Line
+                          key={lineKey}
+                          type="monotone"
+                          dataKey={lineKey}
+                          stroke={`hsl(${45 + (index * 60)}, 70%, 50%)`}
+                          strokeWidth={selectedIslands.size === 1 ? 3 : 2}
+                          dot={{ strokeWidth: 2, r: selectedIslands.size === 1 ? 4 : 3 }}
+                          name={ISLAND_NAMES[island as keyof typeof ISLAND_NAMES]}
+                          strokeDasharray={index % 2 === 0 ? "0" : "5 5"}
+                        />
+                      ) : null;
+                    })}
+                    
+                    {/* Línea del promedio si está seleccionada */}
+                    {showAverage && !hiddenLines.has('average_lightPercentage') && (
+                      <Line
+                        type="monotone"
+                        dataKey="average_lightPercentage"
+                        stroke="#9333ea"
+                        strokeWidth={4}
+                        dot={{ strokeWidth: 3, r: 5, fill: '#9333ea' }}
+                        name="📊 Promedio"
+                        strokeDasharray="8 8"
+                      />
+                    )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
         </div>
       ) : (
@@ -334,47 +642,153 @@ export const EvolutionChart: React.FC<EvolutionChartProps> = ({
         </div>
       )}
 
-      {/* Gráficos individuales por parámetro */}
-      {evolutionData.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {parameters.map(param => (
-            <div key={param} className="card">
-              <h4 className="text-md font-semibold text-gray-900 mb-4">
-                {PARAMETER_NAMES[param as keyof typeof PARAMETER_NAMES]} - Detalle
-              </h4>
-              
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="week" />
-                    <YAxis 
-                      label={{ 
-                        value: '% Fuera de rango', 
-                        angle: -90, 
-                        position: 'insideLeft',
-                        style: { textAnchor: 'middle' }
-                      }}
-                    />
-                    <Tooltip 
-                      formatter={(value: any) => [`${value}%`, 'Fuera de rango']}
-                      labelFormatter={(label) => `${label} - ${ISLAND_NAMES[selectedIsland as keyof typeof ISLAND_NAMES]}`}
-                    />
-                    
-                    <Line
-                      type="monotone"
-                      dataKey={param}
-                      stroke={colors[param as keyof typeof colors]}
-                      strokeWidth={3}
-                      dot={{ strokeWidth: 2, r: 5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          ))}
+      {/* Gráfico de Uso de Luces */}
+      {evolutionData.length > 0 && selectedIslands.size === 1 && (
+        <div className="card">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+            💡 Uso de Luces - {ISLAND_NAMES[Array.from(selectedIslands)[0] as keyof typeof ISLAND_NAMES]}
+          </h3>
+          <div className="mb-3 text-sm text-gray-600">
+            <p>Porcentaje de uso de luces (126h = 100%). Valores superiores al 100% indican uso excesivo.</p>
+          </div>
+          
+          <div className="h-96">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="week" />
+                <YAxis 
+                  domain={[0, 'dataMax + 10']}
+                  label={{ 
+                    value: 'Uso de Luces (%)', 
+                    angle: -90, 
+                    position: 'insideLeft',
+                    style: { textAnchor: 'middle' }
+                  }}
+                />
+                <Tooltip 
+                  formatter={(value: any, name: string, props: any) => {
+                    if (name === 'Uso Real de Luces') {
+                      const hours = props.payload.totalLightHours;
+                      return [`${value}% (${hours}h)`, 'Uso de Luces'];
+                    }
+                    return [`${value}%`, name];
+                  }}
+                  labelFormatter={(label) => `${label} - ${ISLAND_NAMES[Array.from(selectedIslands)[0] as keyof typeof ISLAND_NAMES]}`}
+                />
+                <Legend />
+                
+                {/* Línea de referencia 100% */}
+                <Line
+                  type="monotone"
+                  dataKey={() => 100}
+                  stroke="#ef4444"
+                  strokeWidth={2}
+                  strokeDasharray="8 8"
+                  dot={false}
+                  name="Objetivo (100%)"
+                />
+                
+                {/* Línea de uso real */}
+                <Line
+                  type="monotone"
+                  dataKey="lightUsagePercentage"
+                  stroke="#fbbf24"
+                  strokeWidth={3}
+                  dot={{ strokeWidth: 2, r: 5, fill: '#fbbf24' }}
+                  name="Uso Real de Luces"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       )}
+
+      {/* Nuevos gráficos para mejorar cultivo */}
+      {evolutionData.length > 0 && selectedIslands.size === 1 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Gráfico de Eficiencia de Cultivo */}
+          <div className="card">
+            <h4 className="text-md font-semibold text-gray-900 mb-4">
+              🏆 Eficiencia de Cultivo
+            </h4>
+            <div className="mb-3 text-sm text-gray-600">
+              <p>Porcentaje de tiempo dentro del rango óptimo</p>
+            </div>
+            
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="week" />
+                  <YAxis 
+                    domain={[0, 100]}
+                    label={{ 
+                      value: 'Eficiencia (%)', 
+                      angle: -90, 
+                      position: 'insideLeft',
+                      style: { textAnchor: 'middle' }
+                    }}
+                  />
+                  <Tooltip 
+                    formatter={(value: any) => [`${(100 - value).toFixed(1)}%`, 'Eficiencia']}
+                    labelFormatter={(label) => `${label} - Eficiencia de Cultivo`}
+                  />
+                  
+                  <Bar
+                    dataKey="efficiency"
+                    fill="#10b981"
+                    name="Eficiencia"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Gráfico de Tendencia de Mejora */}
+          <div className="card">
+            <h4 className="text-md font-semibold text-gray-900 mb-4">
+              📈 Tendencia de Mejora
+            </h4>
+            <div className="mb-3 text-sm text-gray-600">
+              <p>Cambio semanal en el rendimiento</p>
+            </div>
+            
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolutionData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="week" />
+                  <YAxis 
+                    label={{ 
+                      value: 'Cambio (%)', 
+                      angle: -90, 
+                      position: 'insideLeft',
+                      style: { textAnchor: 'middle' }
+                    }}
+                  />
+                  <Tooltip 
+                    formatter={(value: any) => [`${value > 0 ? '+' : ''}${value}%`, 'Cambio']}
+                    labelFormatter={(label) => `${label} - Cambio vs Semana Anterior`}
+                  />
+                  
+                  <Line
+                    type="monotone"
+                    dataKey="weeklyChange"
+                    stroke="#f59e0b"
+                    strokeWidth={2}
+                    dot={{ strokeWidth: 2, r: 4 }}
+                    name="Cambio Semanal"
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+
+        </div>
+      )}
+
     </div>
   );
 };

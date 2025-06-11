@@ -16,6 +16,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const [uploadedFile, setUploadedFile] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const validateCSVContent = (content: string): boolean => {
+    const lines = content.trim().split('\n');
+    if (lines.length < 2) return false;
+    
+    const header = lines[0];
+    const requiredColumns = ['Time', 'I1 Temperatura Promedio', 'I2 Temperatura Promedio'];
+    
+    return requiredColumns.some(col => header.includes(col));
+  };
+
   const handleFile = useCallback((file: File) => {
     setError(null);
 
@@ -33,6 +43,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     reader.onload = (e) => {
       const content = e.target?.result as string;
       if (content) {
+        if (!validateCSVContent(content)) {
+          setError('El archivo CSV no tiene el formato esperado. Debe contener columnas de temperatura por isla.');
+          return;
+        }
         onFileLoad(content, file.name);
         setUploadedFile(file.name);
       }

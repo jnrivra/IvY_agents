@@ -23,10 +23,7 @@ export const DEFAULT_CROP_TARGETS: CropTargets = {
       day: { min: 60, max: 80 },
       night: { min: 70, max: 80 }
     },
-    vpd: { 
-      day: { min: 0.7, max: 1.2 },
-      night: { min: 0.65, max: 1.0 }
-    },
+    vpd: { min: 0.7, max: 1.2 },
     pH: { min: 6, max: 6.9 },
     ec: { min: 1.42, max: 1.5 }
   }
@@ -128,12 +125,12 @@ export const ISLAND_TARGETS: Targets = {
 };
 
 export const ISLAND_NAMES = {
-  i1: 'Isla 1 (Lechuga)',
-  i2: 'Isla 2 (Lechuga)', 
-  i3: 'Isla 3 (Lechuga)',
-  i4: 'Isla 4 (Albahaca)',
-  i5: 'Isla 5 (Albahaca)',
-  i6: 'Isla 6 (Albahaca)'
+  i1: 'Isla 1',
+  i2: 'Isla 2', 
+  i3: 'Isla 3',
+  i4: 'Isla 4',
+  i5: 'Isla 5',
+  i6: 'Isla 6'
 };
 
 export const PARAMETER_NAMES = {
