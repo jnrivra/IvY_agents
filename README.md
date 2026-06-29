@@ -1,230 +1,179 @@
-# Rabbit Data - Sistema de Monitoreo de Cultivo Vertical
+# 🌿 IvY — Vertical-Farming Intelligence Suite
 
-Sistema avanzado para monitorear y analizar datos de cultivo vertical hidropónico, diseñado específicamente para optimizar el rendimiento de cultivos en espacios controlados.
+> A multi-agent AI design system and a pair of TypeScript analytics dashboards for monitoring and optimizing **VPD (Vapor Pressure Deficit)** and environmental conditions in AgroUrbana's hydroponic vertical-farming operation.
 
-## 🎯 Objetivo
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18%20%2F%2019-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Recharts](https://img.shields.io/badge/Recharts-2.x-FF6384?logo=chartdotjs&logoColor=white)](https://recharts.org/)
+[![Plotly.js](https://img.shields.io/badge/Plotly.js-3.x-3F4F75?logo=plotly&logoColor=white)](https://plotly.com/javascript/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.x-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-El objetivo principal de Rabbit Data es proporcionar una herramienta poderosa y fácil de usar para:
-- Monitorear en tiempo real los parámetros ambientales de cultivo
-- Configurar y mantener rangos óptimos para diferentes espacios
-- Analizar tendencias y detectar anomalías
-- Optimizar el rendimiento del cultivo basado en datos
+---
 
-## 🔄 Diagrama de Funcionamiento
+## 📖 What is this?
 
-### Arquitectura General
+**IvY** ("Growing Intelligence") brings together everything used to turn raw hydroponic sensor exports into actionable agronomic decisions. The repository contains three complementary parts, all built around the same domain — vertical-farming crop optimization for lettuce and basil.
+
+1. **🤖 IvY Ecosystem (`agent1/`)** — A documented **multi-agent system**: 14 specialized AI agent definitions (coordination, backend, domain, frontend and quality experts) written as structured Markdown briefs. Each agent has a clear role, responsibilities and collaboration map, designed to be orchestrated as a coordinated team for the VPD-analysis project. These are **prompt/persona specifications**, not a running service — a reusable blueprint for AI-assisted development of the data apps.
+2. **📊 DataRabbit — Advanced Dashboard (`data_rabbit/`)** — The flagship analytics app (v2.0). A React + TypeScript dashboard for in-depth weekly analysis, week-over-week comparison, temporal evolution charts and statistical insight over CSV sensor exports.
+3. **🐇 Rabbit Data — Core Monitor (`src/`)** — The original, lighter monitoring app (v0.1). Uploads CSV data, persists it locally in **IndexedDB**, renders raw-data tables and lets the user configure optimal target ranges per growing area.
+
+> **Note on naming:** "Rabbit" is the product brand for these dashboards — there is no RabbitMQ / message-broker component in this project.
+
+---
+
+## 🏗️ Architecture
+
 ```mermaid
-graph TD
-    A[Home Assistant/Grafana] -->|Exporta CSV| B[Rabbit Data]
-    B -->|Procesa| C[IndexedDB]
-    C -->|Visualiza| D[Interfaz de Usuario]
-    D -->|Raw Data| E[Tabla de Datos]
-    D -->|Targets| F[Configuración]
-    F -->|Guarda| C
+flowchart TD
+    subgraph Source["🌱 Data Source"]
+        HA["Home Assistant / Grafana<br/>sensor exports"]
+        CSV["P2.csv — temperature, humidity,<br/>VPD, CO2, light state per island"]
+    end
+
+    subgraph Agents["🤖 agent1 — IvY Ecosystem (AI agent specs)"]
+        MASTER["IvY-Master<br/>Coordinator"]
+        BE["Backend Experts<br/>JS-Algorithms · NodeJS-Excel"]
+        DOM["Domain Experts<br/>VPD-Scientist · Crop-Optimizer · AgroUrbana-Analyst"]
+        FE["Frontend Experts<br/>React19 · TypeScript · Recharts · CSS"]
+        QA["Quality Experts<br/>Jest-Tester · Agro-QA"]
+        MASTER --> BE & DOM & FE & QA
+    end
+
+    subgraph Apps["📊 TypeScript Applications"]
+        DR["DataRabbit (data_rabbit/)<br/>React 18 · Tailwind · Recharts · PapaParse"]
+        RD["Rabbit Data (src/)<br/>React 19 · IndexedDB · Plotly.js"]
+    end
+
+    subgraph Output["📈 Insight"]
+        VIZ["Weekly analysis · Evolution charts<br/>Comparisons · Target deviations · Alerts"]
+    end
+
+    HA --> CSV
+    CSV --> DR
+    CSV --> RD
+    Agents -.->|design & build| Apps
+    DR --> VIZ
+    RD --> VIZ
 ```
 
-### Flujo de Datos
-```mermaid
-sequenceDiagram
-    participant HA as Home Assistant
-    participant RD as Rabbit Data
-    participant DB as IndexedDB
-    participant UI as Interfaz
+VPD is computed from temperature and relative humidity per growing island and compared against crop-specific optimal ranges:
 
-    HA->>RD: Exporta CSV
-    RD->>DB: Procesa y Almacena
-    DB->>UI: Carga Datos
-    UI->>UI: Muestra Raw Data
-    UI->>UI: Configura Targets
-    UI->>DB: Guarda Configuración
-    DB->>UI: Persiste Cambios
+```
+VPD = 0.6108 · e^(17.27·T / (T + 237.3)) · (1 − RH / 100)
 ```
 
-### Estructura de Datos
-```mermaid
-classDiagram
-    class SystemData {
-        +parcela2: SectionData
-        +almacigo: SectionData
-    }
-    class SectionData {
-        +day: OptimalRanges
-        +night: OptimalRanges
-    }
-    class OptimalRanges {
-        +temperature: Range
-        +humidity: Range
-        +co2: Range
-        +ph: Range
-        +ec: Range
-        +vpd: Range
-    }
-    class Range {
-        +min: number
-        +max: number
-    }
-    SystemData --> SectionData
-    SectionData --> OptimalRanges
-    OptimalRanges --> Range
-```
+---
 
-### Flujo de Trabajo de Usuario
-```mermaid
-stateDiagram-v2
-    [*] --> CargaDatos
-    CargaDatos --> Visualizacion
-    Visualizacion --> Configuracion
-    Configuracion --> Monitoreo
-    Monitoreo --> Visualizacion
-    Monitoreo --> Configuracion
-    Configuracion --> [*]
-```
+## ✨ Features
 
-## 🌱 Características Principales
+### DataRabbit (advanced dashboard)
+- **Detailed weekly analysis** — per-parameter averages, time-out-of-range, min/max and dynamic trend calculation (linear regression).
+- **Week-over-week comparison** — absolute and percentage deltas with automatic interpretation.
+- **Temporal evolution charts** — multi-island selection, configurable week ranges, average overlays for temperature, humidity, VPD, CO2 and light usage.
+- **Per-island crop configuration** — 🥬 lettuce / 🌿 basil with dynamic target ranges and rotating harvest cycle.
+- **Statistical insight** — standard deviation, coefficient of variation, parameter stability and intuitive bias icons (🔥/❄️, 💧/☀️, 📈/📉, ✅).
+- **Light-hour tracking** — weekly light-usage percentage per island.
 
-### 1. Raw Data (Datos Crudos)
-- Visualización de datos en formato de tabla
-- Datos organizados por sección (Parcela 2 y Almácigo)
-- Muestra todos los parámetros medidos:
-  - Temperatura (Superior, Medio, Inferior)
-  - Humedad (Superior, Medio, Inferior)
-  - CO2
-  - Estado de luces
-- Ordenamiento por tiempo
-- Formato de fecha y hora legible
-- Valores nulos mostrados como "-"
+### Rabbit Data (core monitor)
+- **CSV ingestion** with local **IndexedDB** persistence (works fully client-side).
+- **Raw-data tables** per section (Parcela 2 / Almácigo).
+- **Configurable target ranges** (temperature, humidity, CO2, pH, EC, VPD) for day/night, persisted across sessions.
 
-### 2. Targets (Configuración de Rangos Óptimos)
-- Configuración separada para Parcela 2 y Almácigo
-- Parámetros configurables:
-  - Temperatura (°C)
-  - Humedad (%)
-  - CO2 (ppm)
-  - pH
-  - EC (mS/cm)
-  - VPD (kPa)
-- Configuración diferenciada para día y noche
-- Valores predeterminados según mejores prácticas
-- Persistencia de configuración en el navegador
+### IvY Ecosystem
+- 14 specialized agent briefs with roles, responsibilities and collaboration maps.
+- Sprint-planning and task-tracking coordination documents.
+- Mermaid diagrams of data flow, agent interactions and decision logic.
 
-## 🛠 Tecnologías
+---
 
-- **Frontend**: React con TypeScript
-- **Almacenamiento**: IndexedDB para datos locales
-- **Visualización**: Plotly.js para gráficos
-- **Estilos**: CSS moderno con diseño responsivo
+## 🧰 Tech Stack
 
-## 📊 Parámetros Monitoreados
+| Layer | DataRabbit (`data_rabbit/`) | Rabbit Data (`src/`) |
+| --- | --- | --- |
+| Language | TypeScript | TypeScript |
+| UI | React 18 | React 19 |
+| Charts | Recharts 2.x | Plotly.js |
+| Styling | Tailwind CSS 3.x | CSS3 |
+| CSV parsing | PapaParse | Custom parser |
+| Storage | In-memory / persistent hooks | IndexedDB (`idb`) |
+| Icons | Lucide React | — |
+| Tooling | Create React App, ESLint | Create React App, ESLint |
 
-### Parcela 2 (Engorda)
-- **Día (Luces=1)**:
-  - Temperatura: 22.0-23.7°C
-  - Humedad: 60-68%
-  - CO2: 950-1050 ppm
-  - pH: 6.0-6.9
-  - EC: 1.42-1.55 mS/cm
-  - VPD: 0.85-1.2 kPa
+Helper scripts (`data_rabbit/analyze_lights.py`, `data_rabbit/analyze.sh`) provide quick Python/CLI analysis of light-state columns.
 
-- **Noche (Luces=0)**:
-  - Temperatura: 18.7-20.0°C
-  - Humedad: 65-74%
-  - CO2: No aplica
-  - pH: 6.0-6.9
-  - EC: 1.42-1.5 mS/cm
-  - VPD: 0.85-1.2 kPa
+---
 
-### Almácigo
-- **Día (Luces=1)**:
-  - Temperatura: 22.5-23.5°C
-  - Humedad: 60-72%
-  - CO2: 750-850 ppm
-  - pH: 6.0-6.9
-  - EC: 1.42-1.5 mS/cm
-  - VPD: 0.85-1.2 kPa
+## 🚀 Getting Started
 
-- **Noche (Luces=0)**:
-  - Temperatura: 18.7-20.0°C
-  - Humedad: 65-74%
-  - CO2: No aplica
-  - pH: 6.0-6.9
-  - EC: 1.42-1.5 mS/cm
-  - VPD: 0.85-1.2 kPa
+> Requires **Node.js 18+** and npm.
 
-## 🚀 Instalación
-
-1. Clonar el repositorio:
+### DataRabbit — advanced dashboard
 ```bash
-git clone https://github.com/jnrivra/RabbitData.git
-```
-
-2. Instalar dependencias:
-```bash
-cd rabbit-data
+cd data_rabbit
 npm install
+npm start            # http://localhost:3000
 ```
+Load the included `data_rabbit/P2.csv` (or your own export) from the sidebar; configure crops per island as needed.
 
-3. Iniciar la aplicación:
+### Rabbit Data — core monitor
 ```bash
-npm start
+npm install
+npm start            # http://localhost:3000
+```
+Upload a CSV from the start screen; data is processed and stored in your browser's IndexedDB.
+
+### Expected CSV format
+Time-series rows with one column per island and parameter, e.g.:
+```csv
+Time,I1 Temperatura Promedio,...,I1 VPD,...,CO2 Promedio,I1 Estado Luz,...,Week Number
+07-04-25 0:00,19.4,...,0.81,...,623,1,...,15
 ```
 
-## 📝 Uso
+> No environment variables or API keys are required — both apps run entirely client-side.
 
-1. **Carga de Datos**:
-   - Subir archivo CSV con datos del sistema
-   - Los datos se procesan y almacenan localmente
-   - Visualización inmediata en formato de tabla
+---
 
-2. **Configuración de Targets**:
-   - Seleccionar espacio (Parcela 2 o Almácigo)
-   - Configurar rangos óptimos para día y noche
-   - Guardar configuración
-   - Cargar valores predeterminados si es necesario
-
-3. **Monitoreo**:
-   - Visualizar datos en tiempo real
-   - Detectar desviaciones de rangos óptimos
-   - Analizar tendencias
-
-## 📁 Estructura del Proyecto
+## 📁 Project Structure
 
 ```
-src/
-├── components/          # Componentes de React
-│   ├── DataTable.tsx   # Visualización de datos
-│   ├── FileUpload.tsx  # Carga de archivos
-│   ├── MainNavigation.tsx # Navegación principal
-│   ├── Tabs.tsx        # Componente de pestañas
-│   └── TargetsConfig.tsx # Configuración de targets
-├── services/           # Servicios
-│   ├── dataProcessor.ts # Procesamiento de datos
-│   └── db.ts          # Manejo de IndexedDB
-├── types/             # Definiciones de tipos
-│   └── data.ts        # Interfaces TypeScript
-└── App.css           # Estilos globales
+IvY_agents/
+├── src/                      # Rabbit Data — core monitor (React 19 + IndexedDB)
+│   ├── components/           # FileUpload, DataTable, TargetsConfig, navigation
+│   ├── services/             # dataProcessor.ts, db.ts (IndexedDB)
+│   └── types/                # TypeScript domain models
+├── data_rabbit/              # DataRabbit — advanced dashboard (React 18 + Tailwind + Recharts)
+│   ├── src/components/        # Weekly analysis, evolution, comparison, charts
+│   ├── src/utils/            # dataProcessor.ts, constants.ts (crop targets)
+│   ├── src/hooks/            # usePersistentState
+│   ├── analyze_lights.py     # Python helper for light-state analysis
+│   └── P2.csv                # Example sensor dataset (Parcela 2)
+├── agent1/                   # IvY Ecosystem — 14 AI agent specifications
+│   ├── IvY-Master.md         # Coordinator agent
+│   ├── backend-experts/      # JS-Algorithms, NodeJS-Excel
+│   ├── domain-experts/       # VPD-Scientist, Crop-Optimizer, AgroUrbana-Analyst
+│   ├── frontend-experts/     # React19, TypeScript, Recharts, CSS
+│   ├── quality-experts/      # Jest-Tester, Agro-QA
+│   └── coordination/         # sprint-planning, task-tracker
+├── public/                   # CRA static assets
+└── LICENSE
 ```
 
-## 🔄 Flujo de Trabajo
+Component-level documentation lives in [`data_rabbit/README.md`](./data_rabbit/README.md) and [`agent1/README.md`](./agent1/README.md) (Spanish).
 
-1. **Carga de Datos**:
-   - Exportar datos desde Grafana/Home Assistant
-   - Subir archivo CSV a la aplicación
-   - Procesamiento automático de datos
+---
 
-2. **Configuración**:
-   - Establecer rangos óptimos por espacio
-   - Guardar configuración
-   - Los valores se mantienen entre sesiones
+## 🌾 Domain Context
 
-3. **Monitoreo**:
-   - Visualizar datos en tiempo real
-   - Detectar desviaciones
-   - Tomar acciones correctivas
+Built for **AgroUrbana**, a Chilean vertical-farming company, this suite analyzes **Parcela 2** — a hydroponic system of 6 growing islands across two sectors, cultivating lettuce (Jagger, Bassari, Flandria, Scamander) and basil. The goal is to keep each crop within its optimal VPD, temperature, humidity and CO2 envelope through the germination → seedling → fattening → harvest cycle, prioritizing environmental stability to maximize yield.
 
-## 🤝 Contribuciones
+---
 
-Las contribuciones son bienvenidas. Por favor, abre un issue para discutir los cambios propuestos.
+## 📄 License
 
-## 📄 Licencia
+Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for details.
 
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
+---
+
+*IvY Ecosystem — turning sensor data into intelligent decisions for the future of vertical farming.*
